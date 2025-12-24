@@ -1,1 +1,16 @@
-# Healthcare
+# E-Commerce / Healthcare Sample Solution
+
+Short description
+A small sample monorepo containing an E-Commerce API and a Healthcare web app. Built with .NET 8 and C# 12, using Entity Framework Core for data access.
+
+Key technologies
+- .NET 8
+- C# 12
+- ASP.NET Core Web APIs
+- Entity Framework Core
+- SQL Server (or any provider configured in connection string)
+
+Prerequisites
+- .NET 8 SDK
+- Visual Studio 2022 (or later) with ASP.NET and web development workload
+- (Optional) `dotnet-ef` for migrations:

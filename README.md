@@ -14,3 +14,12 @@ Prerequisites
 - .NET 8 SDK
 - Visual Studio 2022 (or later) with ASP.NET and web development workload
 - (Optional) `dotnet-ef` for migrations:
+
+Quick start (Visual Studio)
+1. Open the solution in Visual Studio.
+2. Set the appropriate project as Startup Project (right-click project > Set as Startup Project).
+3. Ensure your connectionstring is configured in `appsettings.json` or secrets (example below).
+4. Run the application: __Debug > Start Debugging__ (F5).
+
+Quick start (CLI)
+1. Restore and build:

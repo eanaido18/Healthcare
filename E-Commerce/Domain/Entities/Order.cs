@@ -11,10 +11,15 @@ public enum OrderStatus
 public class Order
 {
     public Guid Id { get; set; }
-    public Guid UserId { get; set; } = default!;
+    public string UserId { get; set; } = default!;
+
     public OrderStatus Status { get; set; } = OrderStatus.PLACED;
+
+    public DateTime CreatedAt { get; set; }
 
     public string? PaymentExternalId { get; set; }
 
     public List<OrderItem> Items { get; set; } = new();
 }
+
+

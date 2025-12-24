@@ -21,11 +21,13 @@ public class OrdersController : ControllerBase
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Create(CreateOrderRequest req)
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateOrderRequest req)
     {
         var id = await _service.CreateAsync(req);
         return CreatedAtAction(nameof(Create), new { id }, null);
     }
+
 
     /// <summary>
     /// Pay order (idempotent)

@@ -27,16 +27,32 @@ public class OrderService
 
     public async Task<Guid> CreateAsync(CreateOrderRequest req)
     {
-        using var tx = await _db.Database.BeginTransactionAsync();
+        const int maxRetry = 3;
 
+        for (int attempt = 1; attempt <= maxRetry; attempt++)
+        {
+            try
+            {
+                return await CreateInternalAsync(req);
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < maxRetry)
+            {
+                await Task.Delay(50); // backoff kecil
+            }
+        }
+
+        throw new ConflictException("Stock is busy, please retry");
+    }
+
+    private async Task<Guid> CreateInternalAsync(CreateOrderRequest req)
+    {
         var order = new Order
         {
             Id = Guid.NewGuid(),
             UserId = req.UserId,
-            Status = OrderStatus.PLACED
+            Status = OrderStatus.PLACED,
+            CreatedAt = DateTime.UtcNow
         };
-
-        _db.Orders.Add(order);
 
         foreach (var item in req.Items)
         {
@@ -47,12 +63,12 @@ public class OrderService
                 Id = Guid.NewGuid(),
                 OrderId = order.Id,
                 Sku = item.Sku,
-                Quantity = item.Qty
+                Qty = item.Qty
             });
         }
 
+        _db.Orders.Add(order);
         await _db.SaveChangesAsync();
-        await tx.CommitAsync();
 
         return order.Id;
     }
@@ -72,7 +88,7 @@ public class OrderService
             throw new ConflictException("Order not payable");
 
         foreach (var item in order.Items)
-            await _inventory.CommitAsync(item.Sku, item.Quantity);
+            await _inventory.CommitAsync(item.Sku, item.Qty);
 
         order.Status = OrderStatus.PAID;
         order.PaymentExternalId = externalId;
@@ -99,14 +115,14 @@ public class OrderService
             .Include(o => o.Items)
             .SingleAsync(o => o.Id == orderId);
 
-        if (order.Status == OrderStatus.SHIPPED)
-            throw new ConflictException("Order already shipped");
+        if (order.Status != OrderStatus.PLACED)
+            throw new ConflictException("Order cannot be cancelled");
 
         if (order.Status == OrderStatus.CANCELLED)
             return;
 
         foreach (var item in order.Items)
-            await _inventory.ReleaseAsync(item.Sku, item.Quantity);
+            await _inventory.ReleaseAsync(item.Sku, item.Qty);
 
         order.Status = OrderStatus.CANCELLED;
 

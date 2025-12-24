@@ -46,7 +46,7 @@ public class PaymentService
 
         // 3️⃣ Commit inventory
         foreach (var item in order.Items)
-            await _inventory.CommitAsync(item.Sku, item.Quantity); // ✅ Qty
+            await _inventory.CommitAsync(item.Sku, item.Qty); // ✅ Qty
 
         // 4️⃣ Update order
         order.Status = OrderStatus.PAID;

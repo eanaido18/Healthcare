@@ -15,7 +15,16 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new()
+    {
+        Title = "E-Commerce Order & Inventory API",
+        Version = "v1",
+        Description = "Order, Inventory, Payment Orchestrator (Flash Sale Ready)"
+    });
+});
+
 builder.Services.AddScoped<IEventPublisher, LogEventPublisher>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<InventoryService>();

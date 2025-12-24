@@ -20,28 +20,72 @@ public class InventoryService
             .SingleOrDefaultAsync(x => x.Sku == sku)
             ?? throw new BadRequestException($"SKU {sku} not found");
 
-        if (item.ActualQty - item.ReservedQty < qty)
+        var available = item.ActualQty - item.ReservedQty;
+        if (available < qty)
             throw new BadRequestException($"Insufficient stock for {sku}");
 
-        item.ReservedQty += qty;
-        await _db.SaveChangesAsync();
+        try
+        {
+            item.ReservedQty += qty;
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(
+                $"Stock conflict detected for SKU {sku}, please retry"
+            );
+        }
     }
 
     public async Task CommitAsync(string sku, int qty)
     {
-        var item = await _db.Inventories.SingleAsync(x => x.Sku == sku);
+        var item = await _db.Inventories
+            .SingleOrDefaultAsync(x => x.Sku == sku)
+            ?? throw new BadRequestException($"SKU {sku} not found");
+
+        if (item.ReservedQty < qty)
+            throw new ConflictException(
+                $"Reserved stock inconsistency for {sku}"
+            );
 
         item.ReservedQty -= qty;
         item.ActualQty -= qty;
 
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(
+                $"Stock commit conflict for {sku}, please retry"
+            );
+        }
     }
 
     public async Task ReleaseAsync(string sku, int qty)
     {
-        var item = await _db.Inventories.SingleAsync(x => x.Sku == sku);
+        var item = await _db.Inventories
+            .SingleOrDefaultAsync(x => x.Sku == sku)
+            ?? throw new BadRequestException($"SKU {sku} not found");
+
+        if (item.ReservedQty < qty)
+            throw new ConflictException(
+                $"Release exceeds reserved stock for {sku}"
+            );
+
         item.ReservedQty -= qty;
-        await _db.SaveChangesAsync();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(
+                $"Stock release conflict for {sku}, please retry"
+            );
+        }
     }
 
     public async Task<InventoryItem> GetAsync(string sku)

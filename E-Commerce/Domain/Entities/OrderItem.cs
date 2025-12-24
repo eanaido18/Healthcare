@@ -8,5 +8,7 @@ public class OrderItem
     public Order Order { get; set; } = default!;
 
     public string Sku { get; set; } = default!;
-    public int Quantity { get; set; }
+
+    public int Qty { get; set; }   // ⬅️ SAMA DENGAN DB
+    //public decimal Price { get; set; }
 }

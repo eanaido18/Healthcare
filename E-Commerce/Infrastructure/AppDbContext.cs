@@ -18,9 +18,13 @@ public class AppDbContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         // Inventory SKU must be unique
-        modelBuilder.Entity<InventoryItem>()
-            .HasIndex(x => x.Sku)
-            .IsUnique();
+        modelBuilder.Entity<InventoryItem>(e =>
+        {
+            e.HasIndex(x => x.Sku).IsUnique();
+
+            e.Property(x => x.RowVersion)
+             .IsRowVersion(); // 🔥 concurrency token
+        });
 
         // Payment idempotency
         modelBuilder.Entity<Payment>()
@@ -32,5 +36,6 @@ public class AppDbContext : DbContext
             .HasOne(i => i.Order)
             .WithMany(o => o.Items)
             .HasForeignKey(i => i.OrderId);
+
     }
 }

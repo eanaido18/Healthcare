@@ -1,4 +1,5 @@
 using E_Commerce.Application.Interfaces;
+using E_Commerce.Application.Middlewares;
 using E_Commerce.Infrastructure;
 using E_Commerce.Infrastructure.Implementasi;
 using E_Commerce.Services;
@@ -40,7 +41,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseMiddleware<ExceptionMiddleware>();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

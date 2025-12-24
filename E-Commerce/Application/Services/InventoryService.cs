@@ -93,4 +93,35 @@ public class InventoryService
         return await _db.Inventories
             .SingleAsync(x => x.Sku == sku);
     }
+
+    public async Task<List<StockError>> ValidateAvailabilityAsync(
+    IEnumerable<(string sku, int qty)> items)
+    {
+        var skus = items.Select(x => x.sku).ToList();
+
+        var inventories = await _db.Inventories
+            .Where(x => skus.Contains(x.Sku))
+            .ToListAsync();
+
+        var errors = new List<StockError>();
+
+        foreach (var (sku, qty) in items)
+        {
+            var inv = inventories.SingleOrDefault(x => x.Sku == sku);
+            if (inv == null)
+            {
+                errors.Add(new StockError(sku, 0, qty, "SKU not found"));
+                continue;
+            }
+
+            var available = inv.ActualQty - inv.ReservedQty;
+            if (available < qty)
+            {
+                errors.Add(new StockError(sku, available, qty, "Insufficient stock"));
+            }
+        }
+
+        return errors;
+    }
+
 }

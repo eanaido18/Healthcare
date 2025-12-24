@@ -6,6 +6,7 @@ using E_Commerce.Domain.Exceptions;
 using E_Commerce.Infrastructure;
 using ECommerce.Application.DTOs;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace E_Commerce.Services;
 
@@ -27,22 +28,43 @@ public class OrderService
 
     public async Task<Guid> CreateAsync(CreateOrderRequest req)
     {
-        const int maxRetry = 3;
+        var validationErrors = await _inventory.ValidateAvailabilityAsync(
+            req.Items.Select(i => (i.Sku, i.Qty))
+        );
 
-        for (int attempt = 1; attempt <= maxRetry; attempt++)
+        if (validationErrors.Any())
+            throw new ValidationExceptionOrder(validationErrors);
+
+        using var tx = await _db.Database.BeginTransactionAsync();
+
+        var order = new Order
         {
-            try
+            Id = Guid.NewGuid(),
+            UserId = req.UserId,
+            Status = OrderStatus.PLACED
+        };
+
+        _db.Orders.Add(order);
+
+        foreach (var item in req.Items)
+        {
+            await _inventory.ReserveAsync(item.Sku, item.Qty);
+
+            order.Items.Add(new OrderItem
             {
-                return await CreateInternalAsync(req);
-            }
-            catch (DbUpdateConcurrencyException) when (attempt < maxRetry)
-            {
-                await Task.Delay(50); // backoff kecil
-            }
+                Id = Guid.NewGuid(),
+                OrderId = order.Id,
+                Sku = item.Sku,
+                Qty = item.Qty
+            });
         }
 
-        throw new ConflictException("Stock is busy, please retry");
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        return order.Id;
     }
+
 
     private async Task<Guid> CreateInternalAsync(CreateOrderRequest req)
     {
